@@ -22,7 +22,9 @@ export default function App() {
   const [pillars, setPillars] = useState([])
   const [moves, setMoves] = useState(0)
   const [solved, setSolved] = useState(false)
+  const dragRef = useRef(null)
   const [drag, setDrag] = useState(null) // { from, value }
+  const [hoverTo, setHoverTo] = useState(null)
   const hanoyRef = useRef(null)
 
   const initGame = () => {
@@ -60,23 +62,40 @@ export default function App() {
     }
   }
 
-  const handleDragStart = (e, from, value) => {
+  const pillarAt = (x, y) => {
+    const el = document.elementFromPoint(x, y)
+    const p = el && el.closest('.pillar')
+    return p ? Number(p.dataset.pillar) : null
+  }
+
+  const onRingPointerDown = (e, from, value) => {
+    if (solved) return
+    const top = pillars[from][pillars[from].length - 1]
+    if (value !== top) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    dragRef.current = { from, value }
     setDrag({ from, value })
-    e.dataTransfer.effectAllowed = 'move'
-    e.dataTransfer.setData('text/plain', String(value))
   }
 
-  const handleDragEnd = () => setDrag(null)
-
-  const handleDragOver = (e) => {
-    e.preventDefault()
-    e.dataTransfer.dropEffect = 'move'
+  const onRingPointerMove = (e) => {
+    if (!dragRef.current) return
+    setHoverTo(pillarAt(e.clientX, e.clientY))
   }
 
-  const handleDrop = (e, to) => {
-    e.preventDefault()
-    if (drag) applyMove(drag.from, to)
+  const onRingPointerUp = (e) => {
+    const d = dragRef.current
+    if (!d) return
+    const to = pillarAt(e.clientX, e.clientY)
+    if (to != null) applyMove(d.from, to)
+    dragRef.current = null
     setDrag(null)
+    setHoverTo(null)
+  }
+
+  const onRingPointerCancel = () => {
+    dragRef.current = null
+    setDrag(null)
+    setHoverTo(null)
   }
 
   return (
@@ -126,13 +145,13 @@ export default function App() {
             return (
                 <div
                     key={pi}
+                    data-pillar={pi}
                     className={
                         'pillar' +
                         (isTarget ? ' target' : '') +
-                        (isDroppable ? ' droppable' : '')
+                        (isDroppable ? ' droppable' : '') +
+                        (hoverTo === pi ? ' hover' : '')
                     }
-                    onDragOver={handleDragOver}
-                    onDrop={e => handleDrop(e, pi)}
                 >
                   <div className="rings">
                     {pil.map((val, ri) => {
@@ -149,10 +168,11 @@ export default function App() {
                                   (isTop ? ' top' : '') +
                                   (isDragged ? ' dragging' : '')
                               }
-                              style={{ width, background: color }}
-                              draggable={isTop && !solved}
-                              onDragStart={e => handleDragStart(e, pi, val)}
-                              onDragEnd={handleDragEnd}
+                              style={{ width, background:color }}
+                              onPointerDown={e => onRingPointerDown(e, pi, val)}
+                              onPointerMove={onRingPointerMove}
+                              onPointerUp={onRingPointerUp}
+                              onPointerCancel={onRingPointerCancel}
                           >
                             {blockCount - val}
                           </div>
