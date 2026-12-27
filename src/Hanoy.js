@@ -1,6 +1,6 @@
 export class Hanoy {
     constructor(countPillars, countBlocks) {
-        this.pillars = this.initPillars(countPillars);
+        this.pillars = this.initPillars(countPillars)
         this.pillars[0] = this.initFirstPillar(countBlocks)
     }
 
@@ -20,6 +20,15 @@ export class Hanoy {
 
     getPillars() {
         return this.pillars
+    }
+
+    canMove (from, to) {
+        if (from === to) return false
+        const src = this.pillars[from]
+        const dst = this.pillars[to]
+        if (!src || src.length === 0 || !dst) return false
+        const top = src[src.length - 1]
+        return dst.length === 0 || top > dst[dst.length - 1]
     }
 
     move(from, to) {

@@ -40,18 +40,9 @@ export default function App() {
     initGame()
   }, [pillarCount, blockCount])
 
-  const canMove = (from, to) => {
-    if (from === to) return false
-    const src = pillars[from]
-    const dst = pillars[to]
-    if (!src || src.length === 0 || !dst) return false
-    const top = src[src.length - 1]
-    return dst.length === 0 || top > dst[dst.length - 1]
-  }
-
   const applyMove = (from, to) => {
-    if (!canMove(from, to)) return
     const h = hanoyRef.current
+    if (!h.canMove(from, to)) return
     h.move(from, to)
     const next = h.getPillars().map(p => [...p])
     setPillars(next)
@@ -141,7 +132,7 @@ export default function App() {
         <div className="board">
           {pillars.map((pil, pi) => {
             const isTarget = pi === pillars.length - 1
-            const isDroppable = drag && canMove(drag.from, pi)
+            const isDroppable = drag && hanoyRef.current.canMove(drag.from, pi)
             return (
                 <div
                     key={pi}
